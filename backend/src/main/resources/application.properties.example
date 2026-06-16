@@ -1,0 +1,6 @@
+spring.application.name=grimoire40k
+spring.neo4j.uri=neo4j+s://<instance-id>.databases.neo4j.io
+spring.neo4j.authentication.username=<username>
+spring.neo4j.authentication.password=<password>
+spring.data.neo4j.database=neo4j
+server.port=8080
