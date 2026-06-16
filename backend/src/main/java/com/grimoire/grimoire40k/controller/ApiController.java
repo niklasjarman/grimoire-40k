@@ -119,10 +119,7 @@ public class ApiController {
         try (Session session = driver.session(SessionConfig.forDatabase(database))) {
             var records = session.run(
                 "MATCH (n:" + label + " {name: $name})-[r]-(m) " +
-                "RETURN type(r) AS relType, " +
-                "       labels(m)[0] AS nodeType, " +
-                "       m.name AS nodeName, " +
-                "       CASE WHEN startNode(r).name = $name THEN 'outgoing' ELSE 'incoming' END AS direction",
+                "RETURN DISTINCT type(r) AS relType, labels(m)[0] AS nodeType, m.name AS nodeName",
                 Map.of("name", name)
             );
             return records.stream().map(r -> {
@@ -130,7 +127,6 @@ public class ApiController {
                 conn.put("relType", r.get("relType").asString());
                 conn.put("nodeType", r.get("nodeType").asString());
                 conn.put("nodeName", r.get("nodeName").asString());
-                conn.put("direction", r.get("direction").asString());
                 return conn;
             }).collect(Collectors.toList());
         }
