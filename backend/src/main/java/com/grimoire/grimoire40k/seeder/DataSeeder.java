@@ -32,19 +32,71 @@ public class DataSeeder {
         try (Session session = driver.session(org.neo4j.driver.SessionConfig.forDatabase(database))) {
             long count = session.run("MATCH (n:Character) RETURN count(n) AS c")
                     .single().get("c").asLong();
-            if (count > 0) {
+            if (count == 0) {
+                log.info("Seeding Horus Heresy knowledge graph...");
+                seedFactions(session);
+                seedPlanets(session);
+                seedLegions(session);
+                seedCharacters(session);
+                seedEvents(session);
+                seedRelationships(session);
+                log.info("Seeding complete.");
+            } else {
                 log.info("Graph already seeded ({} characters found), skipping.", count);
-                return;
             }
-            log.info("Seeding Horus Heresy knowledge graph...");
-            seedFactions(session);
-            seedPlanets(session);
-            seedLegions(session);
-            seedCharacters(session);
-            seedEvents(session);
-            seedRelationships(session);
-            log.info("Seeding complete.");
+            seedImageUrls(session);
         }
+    }
+
+    private void setImage(Session session, String label, String name, String url) {
+        session.run(
+            "MATCH (n:" + label + " {name: $name}) SET n.imageUrl = $url",
+            Map.of("name", name, "url", url)
+        );
+    }
+
+    private void seedImageUrls(Session session) {
+        // Character portraits
+        setImage(session, "Character", "Horus Lupercal",    "https://static.wikia.nocookie.net/warhammer40k/images/e/ed/Warmaster_Horus_Remembrancer_Sketch.jpg/revision/latest?cb=20150816012256");
+        setImage(session, "Character", "Lion El'Jonson",    "https://static.wikia.nocookie.net/warhammer40k/images/7/73/LionElJonsonWolfBladeMini.jpg/revision/latest?cb=20230324161910");
+        setImage(session, "Character", "Fulgrim",           "https://static.wikia.nocookie.net/warhammer40k/images/d/dd/Fulgrim_Ancient_Sketch.jpg/revision/latest?cb=20150206220501");
+        setImage(session, "Character", "Perturabo",         "https://static.wikia.nocookie.net/warhammer40k/images/a/ab/Primarchs_Perturabo_coverart.png/revision/latest?cb=20161119114321");
+        setImage(session, "Character", "Jaghatai Khan",     "https://static.wikia.nocookie.net/warhammer40k/images/8/8e/JaghataiKhanPencil.jpg/revision/latest?cb=20190325202836");
+        setImage(session, "Character", "Leman Russ",        "https://static.wikia.nocookie.net/warhammer40k/images/c/cc/Leman_Russ.jpg/revision/latest?cb=20160525204059");
+        setImage(session, "Character", "Rogal Dorn",        "https://static.wikia.nocookie.net/warhammer40k/images/9/94/Rogal_Dorn_sketch.jpg/revision/latest?cb=20140410020309");
+        setImage(session, "Character", "Konrad Curze",      "https://static.wikia.nocookie.net/warhammer40k/images/2/29/Night_Haunter_8th_Ed.jpg/revision/latest?cb=20170814071135");
+        setImage(session, "Character", "Sanguinius",        "https://static.wikia.nocookie.net/warhammer40k/images/7/7c/Sanguinius_Sketch_HH8.png/revision/latest?cb=20190228081314");
+        setImage(session, "Character", "Ferrus Manus",      "https://static.wikia.nocookie.net/warhammer40k/images/8/81/Ferrus_Manus_sketch.jpg/revision/latest?cb=20131031081150");
+        setImage(session, "Character", "Roboute Guilliman", "https://static.wikia.nocookie.net/warhammer40k/images/4/45/Roboute_Guilliman_Avenging_Son.png/revision/latest?cb=20160919055552");
+        setImage(session, "Character", "Lorgar",            "https://static.wikia.nocookie.net/warhammer40k/images/b/b4/Aurelian.jpg/revision/latest?cb=20120304205554");
+        setImage(session, "Character", "Vulkan",            "https://static.wikia.nocookie.net/warhammer40k/images/0/07/Primarch_Vulkan.jpg/revision/latest?cb=20171026195053");
+        setImage(session, "Character", "Corvus Corax",      "https://static.wikia.nocookie.net/warhammer40k/images/d/df/Corvus_Corax.jpg/revision/latest?cb=20160528134728");
+        setImage(session, "Character", "Magnus the Red",    "https://static.wikia.nocookie.net/warhammer40k/images/7/7b/Magnus-1.jpg/revision/latest?cb=20161205070527");
+        setImage(session, "Character", "Mortarion",         "https://static.wikia.nocookie.net/warhammer40k/images/9/9f/Mortarion%2C_Prince_of_Decay.jpg/revision/latest?cb=20110312202131");
+        setImage(session, "Character", "Alpharius",         "https://static.wikia.nocookie.net/warhammer40k/images/a/a5/Alpharius_Pythian_Scales.jpg/revision/latest?cb=20140410023824");
+        setImage(session, "Character", "Angron",            "https://static.wikia.nocookie.net/warhammer40k/images/6/6a/Daemon_Prince_Angron_by_Alex_Boyd.jpg/revision/latest?cb=20130116014233");
+        setImage(session, "Character", "The Emperor",       "https://static.wikia.nocookie.net/warhammer40k/images/4/46/Emperor_Great_Crusade.jpg/revision/latest?cb=20161112112156");
+
+        // Legion heraldry
+        setImage(session, "Legion", "Dark Angels",        "https://static.wikia.nocookie.net/warhammer40k/images/9/9c/DAB3.jpg/revision/latest?cb=20160103051635");
+        setImage(session, "Legion", "Emperor's Children", "https://static.wikia.nocookie.net/warhammer40k/images/6/64/EmperorsChildrenArmourial.png/revision/latest?cb=20170813041500");
+        setImage(session, "Legion", "Iron Warriors",      "https://static.wikia.nocookie.net/warhammer40k/images/c/c0/IronWarriorsArmourial.png/revision/latest?cb=20170814065852");
+        setImage(session, "Legion", "White Scars",        "https://static.wikia.nocookie.net/warhammer40k/images/e/e2/WS_Shoulder_Plate.png/revision/latest?cb=20160306102920");
+        setImage(session, "Legion", "Space Wolves",       "https://static.wikia.nocookie.net/warhammer40k/images/e/e5/Space_Wolves_Livery.jpg/revision/latest?cb=20110305084412");
+        setImage(session, "Legion", "Imperial Fists",     "https://static.wikia.nocookie.net/warhammer40k/images/a/a3/IF_Shoulder_Pad_2.jpg/revision/latest?cb=20181125055310");
+        setImage(session, "Legion", "Night Lords",        "https://static.wikia.nocookie.net/warhammer40k/images/5/54/NightLordsArmourial.png/revision/latest?cb=20170814015900");
+        setImage(session, "Legion", "Blood Angels",       "https://static.wikia.nocookie.net/warhammer40k/images/d/d1/Blood_Angels_Livery.jpg/revision/latest?cb=20220207032425");
+        setImage(session, "Legion", "Iron Hands",         "https://static.wikia.nocookie.net/warhammer40k/images/b/b2/Iron_Hands_Livery.jpg/revision/latest?cb=20150901172452");
+        setImage(session, "Legion", "World Eaters",       "https://static.wikia.nocookie.net/warhammer40k/images/b/b1/WorldEatersIcon.jpg/revision/latest?cb=20120915224004");
+        setImage(session, "Legion", "Ultramarines",       "https://static.wikia.nocookie.net/warhammer40k/images/2/2d/Ultramarines_Livery.jpg/revision/latest?cb=20160501032216");
+        setImage(session, "Legion", "Word Bearers",       "https://static.wikia.nocookie.net/warhammer40k/images/6/66/WordBearersArmourial.png/revision/latest?cb=20170813043044");
+        setImage(session, "Legion", "Salamanders",        "https://static.wikia.nocookie.net/warhammer40k/images/2/25/Salamanders_Chapter_Livery.jpg/revision/latest?cb=20161118072946");
+        setImage(session, "Legion", "Raven Guard",        "https://static.wikia.nocookie.net/warhammer40k/images/c/ca/RavenGuardChapter.jpg/revision/latest?cb=20111203004542");
+        setImage(session, "Legion", "Thousand Sons",      "https://static.wikia.nocookie.net/warhammer40k/images/8/81/Thousand_Sons_Post-Heresy_Armoral.png/revision/latest?cb=20210415205803");
+        setImage(session, "Legion", "Sons of Horus",      "https://static.wikia.nocookie.net/warhammer40k/images/5/51/Sons_of_Horus_Badge-2.png/revision/latest?cb=20110314172543");
+        setImage(session, "Legion", "Death Guard",        "https://static.wikia.nocookie.net/warhammer40k/images/2/2f/DeathGuardBadge.png/revision/latest?cb=20190111222147");
+        setImage(session, "Legion", "Alpha Legion",       "https://static.wikia.nocookie.net/warhammer40k/images/f/f4/Alpha_Legion_Heretic_Armorial.png/revision/latest?cb=20180709221710");
+        log.info("Image URLs applied to {} characters and 18 legions.", 19);
     }
 
     private void merge(Session session, String label, String name, Map<String, Object> props) {
