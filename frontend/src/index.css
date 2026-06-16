@@ -1,0 +1,39 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-deep:    #0d0b08;
+  --bg-dark:    #141008;
+  --bg-panel:   #1c1610;
+  --bg-card:    #241e14;
+  --border:     #3a2e1e;
+  --text-prim:  #e8d5b7;
+  --text-sec:   #9a8870;
+  --text-dim:   #5a4e3a;
+  --gold:       #c8a040;
+  --red:        #9b2335;
+  --purple:     #6a0dad;
+  --teal:       #1a6b8a;
+  --green:      #1d6e3a;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-prim);
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+input, button {
+  font-family: inherit;
+}
