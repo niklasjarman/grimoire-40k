@@ -76,10 +76,16 @@
   border-color: var(--gold);
 }
 
-/* ── Legend ── */
+/* ── Filters (legend + allegiance) ── */
+.header-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .legend {
   display: flex;
-  gap: 14px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -91,6 +97,26 @@
   color: var(--text-sec);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.legend-item.active {
+  border-color: var(--border);
+}
+
+.legend-item.inactive {
+  opacity: 0.35;
+  border-color: transparent;
+}
+
+.legend-item:hover {
+  border-color: var(--gold);
+  opacity: 1;
 }
 
 .legend-dot {
@@ -99,6 +125,65 @@
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
+}
+
+.allegiance-filter {
+  display: flex;
+  gap: 4px;
+}
+
+.allegiance-btn {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.allegiance-btn:hover {
+  color: var(--text-sec);
+  border-color: var(--text-dim);
+}
+
+.allegiance-btn.active {
+  color: var(--text-prim);
+  border-color: var(--gold);
+}
+
+.allegiance-btn.allegiance-loyalist.active { color: #4caf50; border-color: #2d7a40; background: rgba(29,110,58,0.2); }
+.allegiance-btn.allegiance-traitor.active  { color: #ef5350; border-color: #7a2230; background: rgba(155,35,53,0.2); }
+.allegiance-btn.allegiance-unknown.active  { color: #9a8870; border-color: #5a4e3a; background: rgba(90,78,58,0.2); }
+
+/* ── Node hover tooltip ── */
+.node-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.node-tooltip strong {
+  font-size: 12px;
+  color: var(--text-prim);
+}
+
+.tooltip-type {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
 }
 
 /* ── Main canvas area ── */

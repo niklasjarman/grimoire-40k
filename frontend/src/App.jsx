@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import GraphCanvas from './components/GraphCanvas'
 import Sidebar from './components/Sidebar'
 import './App.css'
@@ -11,13 +11,18 @@ const LEGEND = [
   { type: 'Faction',   color: '#1d6e3a', label: 'Faction' },
 ]
 
+const ALL_TYPES = new Set(LEGEND.map(l => l.type))
+const ALLEGIANCES = ['all', 'loyalist', 'traitor', 'unknown']
+
 export default function App() {
-  const [graphData, setGraphData]       = useState(null)
-  const [selectedNode, setSelectedNode] = useState(null)
-  const [connections, setConnections]   = useState([])
-  const [searchQuery, setSearchQuery]   = useState('')
-  const [loading, setLoading]           = useState(true)
-  const [error, setError]               = useState(null)
+  const [graphData, setGraphData]           = useState(null)
+  const [selectedNode, setSelectedNode]     = useState(null)
+  const [connections, setConnections]       = useState([])
+  const [searchQuery, setSearchQuery]       = useState('')
+  const [loading, setLoading]               = useState(true)
+  const [error, setError]                   = useState(null)
+  const [activeTypes, setActiveTypes]       = useState(new Set(ALL_TYPES))
+  const [allegianceFilter, setAllegiance]   = useState('all')
 
   useEffect(() => {
     fetch('/api/graph')
@@ -25,29 +30,30 @@ export default function App() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json()
       })
-      .then((data) => {
-        setGraphData(data)
-        setLoading(false)
-      })
-      .catch((e) => {
-        setError(e.message)
-        setLoading(false)
-      })
+      .then((data) => { setGraphData(data); setLoading(false) })
+      .catch((e)   => { setError(e.message); setLoading(false) })
+  }, [])
+
+  const toggleType = useCallback((type) => {
+    setActiveTypes(prev => {
+      const next = new Set(prev)
+      next.has(type) ? next.delete(type) : next.add(type)
+      return next
+    })
   }, [])
 
   const handleNodeSelect = useCallback((nodeData) => {
     setSelectedNode(nodeData)
     setConnections([])
-
     if (!nodeData) return
 
-    const endpoint =
-      nodeData.nodeType === 'Character'
-        ? `/api/characters/${encodeURIComponent(nodeData.label)}`
-        : nodeData.nodeType === 'Event'
-        ? `/api/events/${encodeURIComponent(nodeData.label)}`
-        : null
-
+    const ENDPOINTS = {
+      Character: `/api/characters/${encodeURIComponent(nodeData.label)}`,
+      Event:     `/api/events/${encodeURIComponent(nodeData.label)}`,
+      Faction:   `/api/factions/${encodeURIComponent(nodeData.label)}`,
+      Planet:    `/api/planets/${encodeURIComponent(nodeData.label)}`,
+    }
+    const endpoint = ENDPOINTS[nodeData.nodeType]
     if (!endpoint) return
 
     fetch(endpoint)
@@ -55,6 +61,17 @@ export default function App() {
       .then((data) => setConnections(data.connections ?? []))
       .catch(() => {})
   }, [])
+
+  const visibleCount = useMemo(() => {
+    if (!graphData) return 0
+    return graphData.nodes.filter(n => {
+      if (!activeTypes.has(n.type)) return false
+      if (allegianceFilter === 'all') return true
+      if (!['Character', 'Legion', 'Faction'].includes(n.type)) return true
+      const a = n.props.status ?? n.props.allegiance ?? n.props.side ?? ''
+      return (a === 'chaos' ? 'traitor' : a) === allegianceFilter
+    }).length
+  }, [graphData, activeTypes, allegianceFilter])
 
   return (
     <div className="app">
@@ -75,13 +92,32 @@ export default function App() {
           />
         </div>
 
-        <div className="legend">
-          {LEGEND.map((l) => (
-            <div key={l.type} className="legend-item">
-              <span className="legend-dot" style={{ background: l.color }} />
-              {l.label}
-            </div>
-          ))}
+        <div className="header-filters">
+          <div className="legend">
+            {LEGEND.map((l) => (
+              <button
+                key={l.type}
+                className={`legend-item ${activeTypes.has(l.type) ? 'active' : 'inactive'}`}
+                onClick={() => toggleType(l.type)}
+                title={`Toggle ${l.label} nodes`}
+              >
+                <span className="legend-dot" style={{ background: l.color }} />
+                {l.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="allegiance-filter">
+            {ALLEGIANCES.map(a => (
+              <button
+                key={a}
+                className={`allegiance-btn allegiance-${a} ${allegianceFilter === a ? 'active' : ''}`}
+                onClick={() => setAllegiance(a)}
+              >
+                {a === 'all' ? 'All' : a.charAt(0).toUpperCase() + a.slice(1)}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -102,6 +138,8 @@ export default function App() {
           <GraphCanvas
             data={graphData}
             searchQuery={searchQuery}
+            activeTypes={activeTypes}
+            allegianceFilter={allegianceFilter}
             onNodeSelect={handleNodeSelect}
           />
         )}
@@ -117,7 +155,7 @@ export default function App() {
 
       {graphData && !loading && (
         <footer className="footer">
-          {graphData.nodes?.length ?? 0} nodes · {graphData.edges?.length ?? 0} relationships
+          {visibleCount} / {graphData.nodes?.length ?? 0} nodes · {graphData.edges?.length ?? 0} relationships
         </footer>
       )}
     </div>

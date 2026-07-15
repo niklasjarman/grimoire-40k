@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import cytoscape from 'cytoscape'
 
 const NODE_COLORS = {
@@ -97,9 +97,15 @@ const getCytoscapeStyles = () => [
   },
 ]
 
-export default function GraphCanvas({ data, searchQuery, onNodeSelect }) {
+function normalizeAllegiance(raw) {
+  if (!raw) return null
+  return raw === 'chaos' ? 'traitor' : raw
+}
+
+export default function GraphCanvas({ data, searchQuery, activeTypes, allegianceFilter, onNodeSelect }) {
   const containerRef = useRef(null)
-  const cyRef = useRef(null)
+  const cyRef        = useRef(null)
+  const [tooltip, setTooltip] = useState({ visible: false, x: 0, y: 0, label: '', type: '' })
 
   const buildElements = useCallback((data) => {
     const nodes = data.nodes.map((n) => ({
@@ -160,11 +166,61 @@ export default function GraphCanvas({ data, searchQuery, onNodeSelect }) {
       }
     })
 
+    cyRef.current.on('mouseover', 'node', (evt) => {
+      const node = evt.target
+      const { x, y } = evt.renderedPosition
+      setTooltip({
+        visible: true,
+        x: x + 12,
+        y: y - 40,
+        label: node.data('label'),
+        type: node.data('nodeType'),
+      })
+    })
+
+    cyRef.current.on('mouseout', 'node', () => {
+      setTooltip(t => ({ ...t, visible: false }))
+    })
+
     return () => {
       if (cyRef.current) cyRef.current.destroy()
     }
   }, [data, buildElements, onNodeSelect])
 
+  // Apply type + allegiance filters
+  useEffect(() => {
+    const cy = cyRef.current
+    if (!cy) return
+
+    cy.nodes().forEach(node => {
+      const type = node.data('nodeType')
+
+      if (!activeTypes.has(type)) {
+        node.hide()
+        return
+      }
+
+      if (allegianceFilter !== 'all' && ['Character', 'Legion', 'Faction'].includes(type)) {
+        const raw = node.data('status') ?? node.data('allegiance') ?? node.data('side')
+        if (normalizeAllegiance(raw) !== allegianceFilter) {
+          node.hide()
+          return
+        }
+      }
+
+      node.show()
+    })
+
+    cy.edges().forEach(edge => {
+      if (edge.source().hidden() || edge.target().hidden()) {
+        edge.hide()
+      } else {
+        edge.show()
+      }
+    })
+  }, [activeTypes, allegianceFilter])
+
+  // Search highlighting (operates on visible nodes only)
   useEffect(() => {
     const cy = cyRef.current
     if (!cy) return
@@ -176,7 +232,7 @@ export default function GraphCanvas({ data, searchQuery, onNodeSelect }) {
 
     const q = searchQuery.toLowerCase()
     const matching = cy.nodes().filter((n) =>
-      (n.data('label') ?? '').toLowerCase().includes(q)
+      !n.hidden() && (n.data('label') ?? '').toLowerCase().includes(q)
     )
 
     if (matching.length === 0) {
@@ -190,6 +246,17 @@ export default function GraphCanvas({ data, searchQuery, onNodeSelect }) {
   }, [searchQuery])
 
   return (
-    <div ref={containerRef} className="graph-canvas" />
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <div ref={containerRef} className="graph-canvas" />
+      {tooltip.visible && (
+        <div
+          className="node-tooltip"
+          style={{ left: tooltip.x, top: tooltip.y }}
+        >
+          <strong>{tooltip.label}</strong>
+          <span className="tooltip-type">{tooltip.type}</span>
+        </div>
+      )}
+    </div>
   )
 }
